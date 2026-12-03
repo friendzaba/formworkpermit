@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -169,7 +170,7 @@
   <div class="topbar">
     <div>
       <h1>Autoliv WorkPermit Pro — Supplier Pre-Fill Form</h1>
-      <p data-th="แบบฟอร์มกรอกข้อมูลล่วงหน้าสำหรับผู้รับเหมา (ส่งไฟล์ .json พร้อมเอกสารแนบให้ผู้ควบคุมงาน Autoliv)" data-en="Contractor Pre-Fill Portal (Export .json with attachments for Autoliv Supervisor)">แบบฟอร์มกรอกข้อมูลล่วงหน้าสำหรับผู้รับเหมา (ส่งไฟล์ .json พร้อมเอกสารแนบให้ผู้ควบคุมงาน Autoliv)</p>
+      <p data-th="แบบฟอร์มกรอกข้อมูลล่วงหน้าสำหรับผู้รับเหมา (ส่งออกเป็น .zip รวม Excel + เอกสารแนบ PDF)" data-en="Contractor Pre-Fill Portal (Export .zip with Excel + PDF Attachments)">แบบฟอร์มกรอกข้อมูลล่วงหน้าสำหรับผู้รับเหมา (ส่งออกเป็น .zip รวม Excel + เอกสารแนบ PDF)</p>
     </div>
     <button type="button" class="lang-btn" onclick="toggleLang()">EN / ไทย</button>
   </div>
@@ -177,16 +178,21 @@
   <div class="container">
     <div class="notice">
       <b data-th="วิธีใช้งาน:" data-en="How to use:">วิธีใช้งาน:</b>
-      <span data-th='กรอกข้อมูลและแนบไฟล์เอกสารให้ครบ (เหมือนหน้าฟอร์มจริง) แล้วกด "ดาวน์โหลดไฟล์ข้อมูล (.json)" ส่งให้ผู้ควบคุมงาน Autoliv เพื่อนำเข้า (Import) เข้าระบบได้ทันที' data-en='Complete all fields and attach required documents, then click "Download Data File (.json)" and send it to your Autoliv Supervisor to import directly.'>กรอกข้อมูลและแนบไฟล์เอกสารให้ครบ (เหมือนหน้าฟอร์มจริง) แล้วกด "ดาวน์โหลดไฟล์ข้อมูล (.json)" ส่งให้ผู้ควบคุมงาน Autoliv เพื่อนำเข้า (Import) เข้าระบบได้ทันที</span>
+      <span data-th='กรอกเลขที่ Work Permit ที่จองไว้จาก Autoliv, กรอกข้อมูลและแนบไฟล์ PDF ให้ครบ แล้วกด "ดาวน์โหลดแพ็กเกจข้อมูล (.zip)" ส่งให้ผู้ควบคุมงาน Autoliv เพื่อนำเข้า (Import) เข้าระบบได้ทันที' data-en='Enter the reserved Work Permit No. from Autoliv, fill all fields and attach PDFs, then click "Download Package (.zip)" and send it to your Autoliv Supervisor.'>กรอกเลขที่ Work Permit ที่จองไว้จาก Autoliv, กรอกข้อมูลและแนบไฟล์ PDF ให้ครบ แล้วกด "ดาวน์โหลดแพ็กเกจข้อมูล (.zip)" ส่งให้ผู้ควบคุมงาน Autoliv เพื่อนำเข้า (Import) เข้าระบบได้ทันที</span>
     </div>
 
-    <!-- Step 0: Permit Type -->
+    <!-- Step 0: Reserved Permit No & Permit Type -->
     <div class="card">
       <div class="card-header">
         <div class="card-title-wrap">
           <span class="badge-num">00</span>
-          <span class="card-title" data-th="เลือกประเภทใบอนุญาตทำงาน" data-en="Select Work Permit Type">เลือกประเภทใบอนุญาตทำงาน</span>
+          <span class="card-title" data-th="เลขที่ Work Permit ที่จองไว้ & ประเภทใบอนุญาต" data-en="Reserved Work Permit No. & Permit Type">เลขที่ Work Permit ที่จองไว้ & ประเภทใบอนุญาต</span>
         </div>
+      </div>
+      <div style="margin-bottom:14px;max-width:420px;">
+        <label class="field-label"><span data-th="เลขที่ Work Permit (ที่จองไว้จาก Autoliv):" data-en="Reserved Work Permit No.:">เลขที่ Work Permit (ที่จองไว้จาก Autoliv):</span><span class="req">*</span></label>
+        <input type="text" id="reservedPermitNo" placeholder="เช่น WP-000152, HW-000045, WAH-000149" style="font-weight:700;color:#002d72;" />
+        <div class="err-msg" id="err_reservedPermitNo">กรุณาใส่เลขที่ Work Permit ที่จองไว้</div>
       </div>
       <div class="type-tabs" id="typeTabs">
         <button type="button" class="type-tab active" data-type="General">
@@ -494,10 +500,7 @@
 
     <div class="footer-bar">
       <button type="button" class="btn-secondary" onclick="resetForm()" data-th="ล้างฟอร์ม" data-en="Reset Form">ล้างฟอร์ม</button>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button type="button" class="btn-excel" onclick="exportExcel()">📊 <span data-th="ดาวน์โหลดไฟล์ Excel (.xlsx)" data-en="Download Excel (.xlsx)">ดาวน์โหลดไฟล์ Excel (.xlsx)</span></button>
-        <button type="button" class="btn-primary" onclick="exportJson()">📥 <span data-th="ดาวน์โหลดไฟล์ข้อมูล (.json) ส่งให้ Autoliv" data-en="Download Data File (.json) for Autoliv">ดาวน์โหลดไฟล์ข้อมูล (.json) ส่งให้ Autoliv</span></button>
-      </div>
+      <button type="button" class="btn-primary" onclick="exportZip()">📦 <span data-th="ดาวน์โหลดแพ็กเกจข้อมูล (.zip) ส่งให้ Autoliv" data-en="Download Package (.zip) for Autoliv">ดาวน์โหลดแพ็กเกจข้อมูล (.zip) ส่งให้ Autoliv</span></button>
     </div>
   </div>
 
@@ -523,6 +526,10 @@
     ];
 
     document.getElementById('workDate').value = new Date().toISOString().split('T')[0];
+    const urlPermitNo = new URLSearchParams(window.location.search).get('permitNo');
+    if (urlPermitNo) {
+      document.getElementById('reservedPermitNo').value = urlPermitNo.trim();
+    }
 
     document.getElementById('wtOtherChk').addEventListener('change', function () {
       document.getElementById('workTypeOther').classList.toggle('hidden', !this.checked);
@@ -629,15 +636,6 @@
       });
     }
 
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
     function getTotalBytes() {
       let total = 0;
       Object.keys(attachmentStore).forEach(k => {
@@ -648,7 +646,8 @@
 
     function updateTotalSizeInfo() {
       const mb = (getTotalBytes() / (1024 * 1024)).toFixed(2);
-      document.getElementById('totalSizeInfo').textContent = `ขนาดไฟล์แนบรวม: ${mb} / 15.00 MB`;
+      const el = document.getElementById('totalSizeInfo');
+      if (el) el.textContent = `ขนาดไฟล์แนบรวม: ${mb} / 15.00 MB`;
     }
 
     async function handleFilesAdded(slotKey, files) {
@@ -657,12 +656,10 @@
           alert('ขนาดไฟล์แนบรวมเกิน 15 MB กรุณาลดขนาดไฟล์หรือย่อรูปก่อนแนบครับ');
           break;
         }
-        const dataUrl = await readFileAsDataUrl(f);
         attachmentStore[slotKey].push({
           fileName: f.name,
-          mimeType: f.type || 'application/octet-stream',
           size: f.size,
-          dataUrl
+          file: f
         });
       }
       updateTotalSizeInfo();
@@ -695,7 +692,7 @@
     }
 
     function validateRequired() {
-      const requiredIds = ['plantSite', 'workDate', 'contractorName', 'contractorSupervisor', 'contractorPhone', 'locationDetail', 'jobDescription'];
+      const requiredIds = ['reservedPermitNo', 'plantSite', 'workDate', 'contractorName', 'contractorSupervisor', 'contractorPhone', 'locationDetail', 'jobDescription'];
       let valid = true;
       requiredIds.forEach(id => {
         const el = document.getElementById(id);
@@ -706,84 +703,6 @@
         if (empty) valid = false;
       });
       return valid;
-    }
-
-    function collectFormPayload() {
-      const workers = Array.from(document.querySelectorAll('#workersGrid input')).map(i => i.value.trim()).filter(Boolean);
-      const checkedRisks = getCheckedValues('specialRisks');
-      const attachmentsOut = {};
-      Object.keys(attachmentStore).forEach(k => {
-        if (attachmentStore[k] && attachmentStore[k].length > 0) {
-          attachmentsOut[k] = attachmentStore[k].map(f => ({
-            fileName: f.fileName,
-            mimeType: f.mimeType,
-            size: f.size || 0,
-            dataUrl: f.dataUrl
-          }));
-        }
-      });
-
-      const payload = {
-        schemaVersion: 1,
-        exportedAt: new Date().toISOString(),
-        permitCategory: currentType,
-        plantSite: document.getElementById('plantSite').value,
-        workDate: document.getElementById('workDate').value,
-        workStartTime: document.getElementById('workStartTime').value,
-        workEndTime: document.getElementById('workEndTime').value,
-        contractorName: document.getElementById('contractorName').value.trim(),
-        contractorEmail: document.getElementById('contractorEmail').value.trim(),
-        contractorSupervisor: document.getElementById('contractorSupervisor').value.trim(),
-        contractorPhone: document.getElementById('contractorPhone').value.trim(),
-        workerCount: parseInt(document.getElementById('workerCount').value || '1', 10),
-        locationDetail: document.getElementById('locationDetail').value.trim(),
-        jobDescription: document.getElementById('jobDescription').value.trim(),
-        workers: workers.length > 0 ? workers : [''],
-        workTypes: getCheckedValues('workTypes'),
-        workTypeOther: document.getElementById('workTypeOther').value.trim(),
-        specialRisks: checkedRisks,
-        ppeItems: getCheckedValues('ppeItems'),
-        ppeOther: document.getElementById('ppeOther').value.trim(),
-        attachments: attachmentsOut
-      };
-
-      if (!document.getElementById('secHotWork').classList.contains('hidden')) {
-        payload.hotWorkData = {
-          fireSystemImpact: document.getElementById('hwFireImpact').value,
-          hotWorkTypes: getCheckedValues('hwTypes'),
-          otherHotWorkDetail: document.getElementById('hwOtherDetail').value.trim(),
-          requiredSafetyEquip: getCheckedValues('hwSafetyEquip'),
-          requiredPPE: getCheckedValues('hwPPE'),
-          otherPPEDetail: document.getElementById('hwPpeOtherDetail').value.trim(),
-          fireWatchManName: document.getElementById('hwFireWatch').value.trim()
-        };
-      }
-      if (!document.getElementById('secHeight').classList.contains('hidden')) {
-        payload.heightWorkData = {
-          estimatedHeight: document.getElementById('wahHeight').value,
-          supervisorName: document.getElementById('wahSupervisor').value.trim(),
-          accessEquipment: getCheckedValues('wahAccess'),
-          otherHighLevelDetail: document.getElementById('wahOtherDetail').value.trim(),
-          requiredSafetyEquip: getCheckedValues('wahSafetyEquip'),
-          fallProtectionPPE: getCheckedValues('wahPPE'),
-          otherPPEDetail: document.getElementById('wahPpeOtherDetail').value.trim()
-        };
-      }
-      if (!document.getElementById('secConfined').classList.contains('hidden')) {
-        payload.confinedData = {
-          controllerName: document.getElementById('csController').value.trim(),
-          standbyRescueName: document.getElementById('csRescue').value.trim(),
-          authorizerName: document.getElementById('csAuthorizer').value.trim(),
-          communicationChannel: document.getElementById('csComm').value.trim()
-        };
-      }
-
-      return payload;
-    }
-
-    function getSafeBaseFileName(payload) {
-      const safeCompany = (payload.contractorName || 'Supplier').replace(/[^a-zA-Z0-9ก-๙_-]/g, '_').slice(0, 30);
-      return `WorkPermit_Supplier_${safeCompany}_${payload.workDate}`;
     }
 
     function triggerDownload(blob, fileName) {
@@ -797,155 +716,113 @@
       URL.revokeObjectURL(url);
     }
 
-    function exportJson() {
+    async function exportZip() {
       if (!validateRequired()) {
         alert(currentLang === 'th' ? 'กรุณากรอกข้อมูลในช่องที่มีเครื่องหมาย * ให้ครบถ้วน' : 'Please fill in all required (*) fields.');
         return;
       }
+      if (typeof XLSX === 'undefined' || typeof JSZip === 'undefined') {
+        alert('ไม่สามารถโหลดไลบรารีสร้าง Excel/ZIP ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บ');
+        return;
+      }
 
-      const payload = collectFormPayload();
-      const jsonPayload = {
-        ...payload,
-        attachments: Object.fromEntries(
-          Object.entries(payload.attachments).map(([k, list]) => [
-            k,
-            list.map(({ fileName, mimeType, dataUrl }) => ({ fileName, mimeType, dataUrl }))
-          ])
-        )
-      };
+      const reservedPermitNo = document.getElementById('reservedPermitNo').value.trim();
+      const workers = Array.from(document.querySelectorAll('#workersGrid input')).map(i => i.value.trim()).filter(Boolean);
+      const checkedRisks = getCheckedValues('specialRisks');
 
-      const blob = new Blob([JSON.stringify(jsonPayload, null, 2)], { type: 'application/json;charset=utf-8' });
-      triggerDownload(blob, getSafeBaseFileName(payload) + '.json');
-    }
-
-    function buildExcelRows(payload) {
-      const joinList = (arr, other) => {
-        const items = (arr || []).slice();
-        if (other) items.push(`อื่นๆ: ${other}`);
-        return items.length ? items.join(', ') : '-';
-      };
-
-      const summaryRows = [
-        ['หัวข้อ (Field)', 'ข้อมูล (Value)'],
-        ['วันที่ส่งออกข้อมูล (Exported At)', payload.exportedAt],
-        ['ประเภทใบอนุญาต (Permit Category)', payload.permitCategory],
-        ['เฟสโรงงาน (Plant Site)', payload.plantSite || '-'],
-        ['วันที่ปฏิบัติงาน (Work Date)', payload.workDate || '-'],
-        ['เวลาเริ่มงาน (Start Time)', payload.workStartTime || '-'],
-        ['เวลาสิ้นสุดงาน (End Time)', payload.workEndTime || '-'],
-        ['ชื่อบริษัทผู้รับเหมา (Contractor Company)', payload.contractorName || '-'],
-        ['อีเมลผู้รับเหมา (Contractor Email)', payload.contractorEmail || '-'],
-        ['หัวหน้างานผู้รับเหมา (Contractor Supervisor)', payload.contractorSupervisor || '-'],
-        ['เบอร์โทรติดต่อ (Phone Number)', payload.contractorPhone || '-'],
-        ['บริเวณ / สถานที่ปฏิบัติงาน (Location)', payload.locationDetail || '-'],
-        ['จำนวนผู้ปฏิบัติงาน (Worker Count)', payload.workerCount],
-        ['ประเภทงานก่อสร้างและซ่อมบำรุง (Work Types)', joinList(payload.workTypes, payload.workTypeOther)],
-        ['รายละเอียดของงานและขั้นตอน (Job Description)', payload.jobDescription || '-'],
-        ['ลักษณะงานความเสี่ยงพิเศษ (Special Risks)', joinList(payload.specialRisks)],
-        ['อุปกรณ์ PPE ที่ต้องสวมใส่ (PPE)', joinList(payload.ppeItems, payload.ppeOther)]
+      const wb = XLSX.utils.book_new();
+      const generalRows = [
+        ['Field', 'Value'],
+        ['reservedPermitNo', reservedPermitNo],
+        ['permitCategory', currentType],
+        ['plantSite', document.getElementById('plantSite').value],
+        ['workDate', document.getElementById('workDate').value],
+        ['workStartTime', document.getElementById('workStartTime').value],
+        ['workEndTime', document.getElementById('workEndTime').value],
+        ['contractorName', document.getElementById('contractorName').value.trim()],
+        ['contractorEmail', document.getElementById('contractorEmail').value.trim()],
+        ['contractorSupervisor', document.getElementById('contractorSupervisor').value.trim()],
+        ['contractorPhone', document.getElementById('contractorPhone').value.trim()],
+        ['workerCount', parseInt(document.getElementById('workerCount').value || '1', 10)],
+        ['locationDetail', document.getElementById('locationDetail').value.trim()],
+        ['jobDescription', document.getElementById('jobDescription').value.trim()],
+        ['workTypes', getCheckedValues('workTypes').join(' | ')],
+        ['workTypeOther', document.getElementById('workTypeOther').value.trim()],
+        ['specialRisks', checkedRisks.join(' | ')],
+        ['ppeItems', getCheckedValues('ppeItems').join(' | ')],
+        ['ppeOther', document.getElementById('ppeOther').value.trim()]
       ];
+      const wsGen = XLSX.utils.aoa_to_sheet(generalRows);
+      wsGen['!cols'] = [{ wch: 28 }, { wch: 60 }];
+      XLSX.utils.book_append_sheet(wb, wsGen, 'General');
 
-      if (payload.hotWorkData) {
-        const hw = payload.hotWorkData;
-        summaryRows.push(['--- Hot Work Details ---', '']);
-        summaryRows.push(['ผลกระทบระบบดับเพลิง (Fire System Impact)', hw.fireSystemImpact]);
-        summaryRows.push(['ผู้เฝ้าระวังไฟ (Fire Watch Man)', hw.fireWatchManName || '-']);
-        summaryRows.push(['ประเภทงานก่อประกายไฟ (Hot Work Types)', joinList(hw.hotWorkTypes, hw.otherHotWorkDetail)]);
-        summaryRows.push(['อุปกรณ์ความปลอดภัย (Hot Work Safety Equip)', joinList(hw.requiredSafetyEquip)]);
-        summaryRows.push(['PPE เฉพาะงาน (Hot Work PPE)', joinList(hw.requiredPPE, hw.otherPPEDetail)]);
+      const workerRows = [['WorkerName'], ...(workers.length > 0 ? workers.map(w => [w]) : [['']])];
+      const wsWorkers = XLSX.utils.aoa_to_sheet(workerRows);
+      wsWorkers['!cols'] = [{ wch: 40 }];
+      XLSX.utils.book_append_sheet(wb, wsWorkers, 'Workers');
+
+      if (!document.getElementById('secHotWork').classList.contains('hidden')) {
+        const hwRows = [
+          ['Field', 'Value'],
+          ['fireSystemImpact', document.getElementById('hwFireImpact').value],
+          ['fireWatchManName', document.getElementById('hwFireWatch').value.trim()],
+          ['hotWorkTypes', getCheckedValues('hwTypes').join(' | ')],
+          ['otherHotWorkDetail', document.getElementById('hwOtherDetail').value.trim()],
+          ['requiredSafetyEquip', getCheckedValues('hwSafetyEquip').join(' | ')],
+          ['requiredPPE', getCheckedValues('hwPPE').join(' | ')],
+          ['otherPPEDetail', document.getElementById('hwPpeOtherDetail').value.trim()]
+        ];
+        const wsHw = XLSX.utils.aoa_to_sheet(hwRows);
+        wsHw['!cols'] = [{ wch: 28 }, { wch: 60 }];
+        XLSX.utils.book_append_sheet(wb, wsHw, 'HotWork');
       }
 
-      if (payload.heightWorkData) {
-        const wh = payload.heightWorkData;
-        summaryRows.push(['--- Working at Height Details ---', '']);
-        summaryRows.push(['ระดับความสูง (Estimated Height)', wh.estimatedHeight]);
-        summaryRows.push(['ผู้ควบคุมงานบนที่สูง (Height Supervisor)', wh.supervisorName || '-']);
-        summaryRows.push(['ประเภทงานบนที่สูง (Access Equipment)', joinList(wh.accessEquipment, wh.otherHighLevelDetail)]);
-        summaryRows.push(['อุปกรณ์ความปลอดภัย (Height Safety Equip)', joinList(wh.requiredSafetyEquip)]);
-        summaryRows.push(['PPE กันตก (Fall Protection PPE)', joinList(wh.fallProtectionPPE, wh.otherPPEDetail)]);
+      if (!document.getElementById('secHeight').classList.contains('hidden')) {
+        const wahRows = [
+          ['Field', 'Value'],
+          ['estimatedHeight', document.getElementById('wahHeight').value],
+          ['supervisorName', document.getElementById('wahSupervisor').value.trim()],
+          ['accessEquipment', getCheckedValues('wahAccess').join(' | ')],
+          ['otherHighLevelDetail', document.getElementById('wahOtherDetail').value.trim()],
+          ['requiredSafetyEquip', getCheckedValues('wahSafetyEquip').join(' | ')],
+          ['fallProtectionPPE', getCheckedValues('wahPPE').join(' | ')],
+          ['otherPPEDetail', document.getElementById('wahPpeOtherDetail').value.trim()]
+        ];
+        const wsWah = XLSX.utils.aoa_to_sheet(wahRows);
+        wsWah['!cols'] = [{ wch: 28 }, { wch: 60 }];
+        XLSX.utils.book_append_sheet(wb, wsWah, 'HeightWork');
       }
 
-      if (payload.confinedData) {
-        const cs = payload.confinedData;
-        summaryRows.push(['--- Confined Space Details ---', '']);
-        summaryRows.push(['ผู้ควบคุมงาน (Controller)', cs.controllerName || '-']);
-        summaryRows.push(['ผู้ช่วยเหลือ (Standby Rescue)', cs.standbyRescueName || '-']);
-        summaryRows.push(['ผู้อนุญาต (Authorizer)', cs.authorizerName || '-']);
-        summaryRows.push(['ช่องทางการสื่อสาร (Communication)', cs.communicationChannel || '-']);
+      if (!document.getElementById('secConfined').classList.contains('hidden')) {
+        const csRows = [
+          ['Field', 'Value'],
+          ['controllerName', document.getElementById('csController').value.trim()],
+          ['standbyRescueName', document.getElementById('csRescue').value.trim()],
+          ['authorizerName', document.getElementById('csAuthorizer').value.trim()],
+          ['communicationChannel', document.getElementById('csComm').value.trim()]
+        ];
+        const wsCs = XLSX.utils.aoa_to_sheet(csRows);
+        wsCs['!cols'] = [{ wch: 28 }, { wch: 60 }];
+        XLSX.utils.book_append_sheet(wb, wsCs, 'ConfinedSpace');
       }
 
-      const workerRows = [['ลำดับ (No.)', 'ชื่อผู้ปฏิบัติงาน (Worker Name)']];
-      const validWorkers = (payload.workers || []).filter(Boolean);
-      if (validWorkers.length) {
-        validWorkers.forEach((name, idx) => workerRows.push([idx + 1, name]));
-      } else {
-        workerRows.push([1, '-']);
-      }
+      const xlsxBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const zip = new JSZip();
+      zip.file('WorkPermit_Data.xlsx', xlsxBuffer);
 
-      const slotTitleMap = {};
-      GENERAL_SLOTS.concat(CONFINED_SLOTS).forEach(s => { slotTitleMap[s.key] = s.title; });
-      const attachRows = [['หมวดเอกสาร (Category)', 'ชื่อไฟล์ (File Name)', 'ประเภทไฟล์ (MIME Type)', 'ขนาด (KB)']];
-      Object.entries(payload.attachments || {}).forEach(([key, files]) => {
-        files.forEach(f => {
-          attachRows.push([
-            slotTitleMap[key] || key,
-            f.fileName,
-            f.mimeType,
-            ((f.size || 0) / 1024).toFixed(1)
-          ]);
+      Object.keys(attachmentStore).forEach(slotKey => {
+        (attachmentStore[slotKey] || []).forEach(item => {
+          if (item.file) {
+            zip.file(`attachments/${slotKey}/${item.fileName}`, item.file);
+          }
         });
       });
-      if (attachRows.length === 1) {
-        attachRows.push(['-', 'ไม่มีเอกสารแนบ', '-', '-']);
-      }
 
-      return { summaryRows, workerRows, attachRows };
-    }
-
-    function exportExcel() {
-      if (!validateRequired()) {
-        alert(currentLang === 'th' ? 'กรุณากรอกข้อมูลในช่องที่มีเครื่องหมาย * ให้ครบถ้วน' : 'Please fill in all required (*) fields.');
-        return;
-      }
-
-      const payload = collectFormPayload();
-      const baseName = getSafeBaseFileName(payload);
-      const { summaryRows, workerRows, attachRows } = buildExcelRows(payload);
-
-      if (typeof XLSX !== 'undefined') {
-        const wb = XLSX.utils.book_new();
-
-        const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-        wsSummary['!cols'] = [{ wch: 44 }, { wch: 70 }];
-        XLSX.utils.book_append_sheet(wb, wsSummary, 'WorkPermit');
-
-        const wsWorkers = XLSX.utils.aoa_to_sheet(workerRows);
-        wsWorkers['!cols'] = [{ wch: 14 }, { wch: 40 }];
-        XLSX.utils.book_append_sheet(wb, wsWorkers, 'Workers');
-
-        const wsAttach = XLSX.utils.aoa_to_sheet(attachRows);
-        wsAttach['!cols'] = [{ wch: 48 }, { wch: 36 }, { wch: 24 }, { wch: 12 }];
-        XLSX.utils.book_append_sheet(wb, wsAttach, 'Attachments');
-
-        XLSX.writeFile(wb, baseName + '.xlsx');
-        return;
-      }
-
-      // Offline fallback when SheetJS CDN is unavailable
-      const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const toTable = (title, rows) => {
-        const body = rows.map((r, i) =>
-          '<tr>' + r.map(c => `<${i === 0 ? 'th' : 'td'}>${escHtml(c)}</${i === 0 ? 'th' : 'td'}>`).join('') + '</tr>'
-        ).join('');
-        return `<h3>${escHtml(title)}</h3><table border="1" cellspacing="0" cellpadding="4">${body}</table><br/>`;
-      };
-      const html = `<html><head><meta charset="UTF-8" /></head><body>${
-        toTable('Work Permit Information', summaryRows) +
-        toTable('Workers', workerRows) +
-        toTable('Attachments', attachRows)
-      }</body></html>`;
-      const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
-      triggerDownload(blob, baseName + '.xls');
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const safeNo = reservedPermitNo.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeCompany = (document.getElementById('contractorName').value.trim() || 'Supplier').replace(/[^a-zA-Z0-9ก-๙_-]/g, '_').slice(0, 25);
+      const workDateVal = document.getElementById('workDate').value;
+      triggerDownload(zipBlob, `${safeNo}_${safeCompany}_${workDateVal}.zip`);
     }
 
     function resetForm() {
